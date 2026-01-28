@@ -1,0 +1,342 @@
+<!-- templates/admin_panel.html -->
+{% extends "base.html" %}
+
+{% block title %}Админ-панель{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="display-6">
+                <i class="bi bi-gear"></i> Административная панель
+            </h1>
+            <span class="badge badge-admin fs-6">Администратор</span>
+        </div>
+    </div>
+</div>
+
+<!-- System Overview -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-4 text-primary">{{ stats.total_users }}</div>
+                <p class="text-muted">Пользователей</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-4 text-success">{{ stats.active_tests }}</div>
+                <p class="text-muted">Активных тестов</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-4 text-warning">{{ stats.total_questions }}</div>
+                <p class="text-muted">Вопросов</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-4 text-danger">{{ stats.system_errors }}</div>
+                <p class="text-muted">Ошибок (24ч)</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Admin Tabs -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs" id="adminTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="users-tab" data-bs-toggle="tab"
+                                data-bs-target="#users" type="button">
+                            <i class="bi bi-people"></i> Пользователи
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="system-tab" data-bs-toggle="tab"
+                                data-bs-target="#system" type="button">
+                            <i class="bi bi-server"></i> Система
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="logs-tab" data-bs-toggle="tab"
+                                data-bs-target="#logs" type="button">
+                            <i class="bi bi-journal-text"></i> Логи
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="settings-tab" data-bs-toggle="tab"
+                                data-bs-target="#settings" type="button">
+                            <i class="bi bi-sliders"></i> Настройки
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content" id="adminTabsContent">
+                    <!-- Users Tab -->
+                    <div class="tab-pane fade show active" id="users" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5>Управление пользователями</h5>
+                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                                    data-bs-target="#addUserModal">
+                                <i class="bi bi-person-plus"></i> Добавить пользователя
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>ФИО</th>
+                                        <th>Логин</th>
+                                        <th>Роль</th>
+                                        <th>Тестов</th>
+                                        <th>Статус</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for user in users %}
+                                    <tr>
+                                        <td>{{ user.id }}</td>
+                                        <td>
+                                            <strong>{{ user.get_full_name() }}</strong><br>
+                                            <small class="text-muted">{{ user.phone_number or 'Нет телефона' }}</small>
+                                        </td>
+                                        <td>{{ user.login }}</td>
+                                        <td>
+                                            <select class="form-select form-select-sm user-role"
+                                                    data-user-id="{{ user.id }}"
+                                                    style="width: auto;">
+                                                <option value="user" {% if user.role == 'user' %}selected{% endif %}>
+                                                    Пользователь
+                                                </option>
+                                                <option value="moderator" {% if user.role == 'moderator' %}selected{% endif %}>
+                                                    Модератор
+                                                </option>
+                                                <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>
+                                                    Администратор
+                                                </option>
+                                            </select>
+                                        </td>
+                                        <td>{{ user.results|length }}</td>
+                                        <td>
+                                            {% if user.is_active %}
+                                            <span class="badge bg-success">Активен</span>
+                                            {% else %}
+                                            <span class="badge bg-danger">Заблокирован</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary"
+                                                        onclick="editUser({{ user.id }})">
+                                                    <i class="bi bi-pencil"></i>
+                                                </button>
+                                                <button class="btn btn-outline-{{ 'danger' if user.is_active else 'success' }}"
+                                                        onclick="toggleUserStatus({{ user.id }}, {{ user.is_active }})">
+                                                    <i class="bi bi-{{ 'slash-circle' if user.is_active else 'check-circle' }}"></i>
+                                                </button>
+                                                <button class="btn btn-outline-danger"
+                                                        onclick="deleteUser({{ user.id }})">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- System Tab -->
+                    <div class="tab-pane fade" id="system" role="tabpanel">
+                        <h5>Состояние системы</h5>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Информация о системе</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-2">
+                                            <small class="text-muted">Версия приложения:</small>
+                                            <div>1.0.0</div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <small class="text-muted">База данных:</small>
+                                            <div>{{ stats.db_size }} MB</div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <small class="text-muted">Последний бэкап:</small>
+                                            <div>{{ stats.last_backup or 'Не создан' }}</div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <small class="text-muted">Время работы:</small>
+                                            <div>{{ stats.uptime }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">Быстрые действия</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="d-grid gap-2">
+                                            <button class="btn btn-outline-primary" onclick="createBackup()">
+                                                <i class="bi bi-download"></i> Создать бэкап БД
+                                            </button>
+                                            <button class="btn btn-outline-warning" onclick="clearCache()">
+                                                <i class="bi bi-trash"></i> Очистить кэш
+                                            </button>
+                                            <button class="btn btn-outline-danger" onclick="restartSystem()">
+                                                <i class="bi bi-arrow-clockwise"></i> Перезапустить систему
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Logs Tab -->
+                    <div class="tab-pane fade" id="logs" role="tabpanel">
+                        <h5>Системные логи</h5>
+                        <div class="input-group mb-3">
+                            <select class="form-select" id="logLevel">
+                                <option value="all">Все уровни</option>
+                                <option value="error">Ошибки</option>
+                                <option value="warning">Предупреждения</option>
+                                <option value="info">Информация</option>
+                            </select>
+                            <input type="date" class="form-control" id="logDate">
+                            <button class="btn btn-primary" onclick="filterLogs()">
+                                <i class="bi bi-filter"></i> Фильтр
+                            </button>
+                            <button class="btn btn-outline-danger" onclick="clearLogs()">
+                                <i class="bi bi-trash"></i> Очистить
+                            </button>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="logs-container" style="max-height: 400px; overflow-y: auto;">
+                                    {% for log in logs %}
+                                    <div class="log-entry mb-2 p-2 rounded border
+                                                {% if log.level == 'error' %}border-danger bg-danger-light
+                                                {% elif log.level == 'warning' %}border-warning bg-warning-light
+                                                {% else %}border-secondary{% endif %}">
+                                        <div class="d-flex justify-content-between">
+                                            <small class="text-muted">{{ log.timestamp }}</small>
+                                            <span class="badge bg-{{ 'danger' if log.level == 'error' else 'warning' if log.level == 'warning' else 'info' }}">
+                                                {{ log.level|upper }}
+                                            </span>
+                                        </div>
+                                        <div>{{ log.message }}</div>
+                                        <small class="text-muted">{{ log.user or 'Система' }}</small>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Settings Tab -->
+                    <div class="tab-pane fade" id="settings" role="tabpanel">
+                        <h5>Настройки системы</h5>
+                        <form id="systemSettings">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card mb-3">
+                                        <div class="card-header">
+                                            <h6 class="mb-0">Основные настройки</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="mb-3">
+                                                <label class="form-label">Название системы</label>
+                                                <input type="text" class="form-control"
+                                                       value="Медицинское тестирование">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Время сессии (мин)</label>
+                                                <input type="number" class="form-control" value="120">
+                                            </div>
+                                            <div class="mb-3 form-check">
+                                                <input type="checkbox" class="form-check-input" id="allowRegistration" checked>
+                                                <label class="form-check-label" for="allowRegistration">
+                                                    Разрешить регистрацию новых пользователей
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h6 class="mb-0">Настройки тестирования</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="mb-3">
+                                                <label class="form-label">Максимум вопросов в тесте</label>
+                                                <input type="number" class="form-control" value="50">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Процент для зачета (%)</label>
+                                                <input type="number" class="form-control" value="60" min="0" max="100">
+                                            </div>
+                                            <div class="mb-3 form-check">
+                                                <input type="checkbox" class="form-check-input" id="showCorrectAnswers" checked>
+                                                <label class="form-check-label" for="showCorrectAnswers">
+                                                    Показывать правильные ответы после теста
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> Сохранить настройки
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Добавить нового пользователя</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addUserForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Фамилия *</label>
+                        <input type="text" class="form-control" name="surname" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Имя *</label>
+                        <input type="text" class="form-control" name="name" required>
+                    </div>
+                    <div
